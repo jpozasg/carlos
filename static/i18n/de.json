@@ -930,6 +930,8 @@
  "ns_criteria": "noch nicht bewertet: kein Wert für {l}",
  "ns_research": "noch nicht bewertet: {n} Recherchepunkte fehlen",
  "ns_title": "{n} Autos noch nicht bewertet",
+ "research_open_tag": {"one": "{n} Recherchepunkt offen", "other": "{n} Recherchepunkte offen"},
+ "research_open_tip": "Die Punktzahl steht: Jedes gewichtete Kriterium hat einen Wert. Die Recherche zu diesem Auto ist noch offen, die Punktzahl kann sich also noch ändern.",
  "excluded_over_max": "über deinem Höchstbudget: nicht gerankt",
  "anchor_note": "verglichen mit {v}",
  "p_exclude_over_max": "Autos über dem Höchstbudget",

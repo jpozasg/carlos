@@ -930,6 +930,8 @@
  "ns_criteria": "aún sin puntuación: falta {l}",
  "ns_research": "aún sin puntuación: faltan {n} puntos de investigación",
  "ns_title": "{n} coches aún sin puntuación",
+ "research_open_tag": {"one": "{n} punto de investigación abierto", "other": "{n} puntos de investigación abiertos"},
+ "research_open_tip": "La puntuación existe: cada criterio ponderado tiene un valor. La investigación de este coche sigue abierta, así que la puntuación aún puede cambiar.",
  "excluded_over_max": "por encima de tu presupuesto máximo: sin clasificar",
  "anchor_note": "comparado con {v}",
  "p_exclude_over_max": "Coches por encima del presupuesto máximo",

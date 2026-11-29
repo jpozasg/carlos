@@ -3,7 +3,7 @@
 import { S, refreshTco, go, current } from '../app.js';
 import { post } from '../api.js';
 import { t, locale } from '../i18n.js';
-import { esc, num, thumb, carLabel, toast, critColor as colorOf, notScoredTxt } from '../ui.js';
+import { esc, num, thumb, carLabel, toast, critColor as colorOf, notScoredTxt, researchTag } from '../ui.js';
 import { quiz, profileHtml } from '../quiz.js';
 
 let root, timer, base = null;  // base: the saved weights before the current run of slider moves
@@ -28,7 +28,7 @@ function results() {
       <div class="contrib" role="img" aria-label="${esc(ex.map(x => `${t('c_' + x.criterion)} ${num(x.contribution, 0)}%`).join(', '))}">${ex.map(x => `<i data-style="width:${x.contribution}%;background:${critColor(x.criterion)}" data-tip="${esc(t('c_' + x.criterion))}: ${num(x.score, 0)} × ${x.weight} → ${num(x.contribution, 0)}%"></i>`).join('')}</div>
       <p class="why small muted">${esc(whyTxt(u))}</p>
       </div>
-      <b class="score num">${num(u.score, 0)}</b></li>`; }).join('');
+      <b class="score num">${num(u.score, 0)}</b>${researchTag(u)}</li>`; }).join('');
   const unscored = S.units.filter(u => !u.is_reference && u.listing_status !== 'WITHDRAWN' && (u.score == null || u.excluded));
   const thin = unscored.length > 0;
   return `<h3>${t('rank_result')} <span class="muted small">${t('candidates_n', { n: R.candidates })}</span></h3>

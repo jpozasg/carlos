@@ -1869,7 +1869,8 @@ class AppTest(unittest.TestCase):
         rows = [car(4, cost_month=None, mileage=None)]
         ranking.rank(rows, w)
         self.assertIsNone(rows[0]['score'])
-        ranking.rank([car(5, research=('lst.insurance',))], {k: 0 for k in ranking.CRITERIA})  # no weighted criterion
+        rows = [car(5, research=('lst.insurance',))]
+        ranking.rank(rows, {k: 0 for k in ranking.CRITERIA})  # no weighted criterion
         self.assertIsNone(rows[0]['score'])
 
     def test_budget_ranking_api_and_weights(self):
