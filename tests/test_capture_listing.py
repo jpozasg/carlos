@@ -1,5 +1,5 @@
 """capture_listing.py against a test server on the synthetic fixture database. Run: python -m unittest -v"""
-import os, tempfile, threading, unittest
+import os, shutil, tempfile, threading, unittest
 from unittest import mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -193,9 +193,7 @@ class TokenFileTest(unittest.TestCase):
 
     def tearDown(self):
         os.chmod(self.tmp, 0o700)
-        for name in os.listdir(self.tmp):
-            os.remove(os.path.join(self.tmp, name))
-        os.rmdir(self.tmp)
+        shutil.rmtree(self.tmp)
 
     def write(self, data=b'', mode=0o600):
         with open(self.path, 'wb') as f:
@@ -245,6 +243,37 @@ class TokenFileTest(unittest.TestCase):
     def test_environment_token_wins_over_a_bad_file(self):
         self.write(self.SECRET.encode(), mode=0o644)          # would be refused if it were read
         self.assertEqual(self.load({'AGENT_TOKEN': 'from-env'}), 'from-env')
+
+    def test_directory_is_refused_cleanly(self):
+        d = os.path.join(self.tmp, 'dir')
+        os.mkdir(d, 0o700)
+        with self.assertRaises(SystemExit) as cm:
+            self.load({'CARLOS_TOKEN_FILE': d})
+        self.assertIn('not a regular file', str(cm.exception))
+
+    @unittest.skipUnless(hasattr(os, 'mkfifo'), 'needs mkfifo')
+    def test_fifo_is_refused_without_blocking(self):
+        os.mkfifo(self.path, 0o600)
+        import signal
+        def hang(*a):
+            raise AssertionError('load_token blocked on a FIFO')
+        old = signal.signal(signal.SIGALRM, hang)
+        signal.alarm(5)
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                self.load()
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+        self.assertIn('not a regular file', str(cm.exception))
+
+    def test_inner_newline_is_refused_without_echo(self):
+        self.write((self.SECRET + '\nsecond-line\n').encode(), mode=0o600)
+        with self.assertRaises(SystemExit) as cm:
+            self.load()
+        self.assertIn('one line', str(cm.exception))
+        self.assertNotIn(self.SECRET, str(cm.exception))
+        self.assertNotIn('second-line', str(cm.exception))
 
     def test_empty_and_non_utf8_files_do_not_echo_their_bytes(self):
         self.write(b'  \n', mode=0o600)

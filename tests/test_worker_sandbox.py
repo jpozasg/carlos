@@ -39,7 +39,7 @@ class ArgvTest(unittest.TestCase):
         (home / '.config').mkdir()
         (home / '.config' / 'carlos-worker.env').write_text('WORKER_TOKEN=x')
         with mock.patch.dict(os.environ, {'HOME': str(home)}):
-            self.assertEqual(worker.token_masks(), worker.token_files())
+            self.assertEqual(worker.token_masks(), [p for p in worker.token_files() if p.exists()])
         a = self.argv(masks=worker.token_masks(home))
         self.assertIn(str(home / '.config' / 'carlos-worker.env'), a)
         self.assertEqual(worker.token_masks(Path(tempfile.mkdtemp())), [])  # no file, nothing to mask (no failing bind)
@@ -197,6 +197,31 @@ class RefusalTest(unittest.TestCase):
     def test_an_unknown_sandbox_value_refuses_instead_of_running_unsandboxed(self):
         msg, _ = self.main_with({'CARLOS_SANDBOX': 'bwrapp'}, which='/usr/bin/bwrap')
         self.assertIn('not a sandbox', msg)
+
+
+class AgentTokenFileMaskTest(unittest.TestCase):
+    """The agent token file (issue #506): a headless run must not read the admin token, so it is masked like the worker's."""
+
+    def test_the_default_agent_token_file_is_listed_and_masked_when_it_exists(self):
+        home = Path(tempfile.mkdtemp()).resolve()
+        (home / '.config' / 'carlos').mkdir(parents=True)
+        agent = home / '.config' / 'carlos' / 'agent-token'
+        agent.write_text('admin-token')
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertIn(agent, worker.token_files(home))
+            self.assertIn(agent, worker.token_masks(home))
+            a = worker.sandbox_argv(Path(ROOT_FAKE), Path('/tmp/carlos-run-x'), masks=worker.token_masks(home))
+        i = a.index(str(agent))
+        self.assertEqual(a[i - 2:i + 1], ['--ro-bind', '/dev/null', str(agent)])
+
+    def test_carlos_token_file_overrides_the_default_path(self):
+        home = Path(tempfile.mkdtemp()).resolve()
+        custom = home / 'elsewhere' / 'token.txt'
+        custom.parent.mkdir()
+        custom.write_text('admin-token')
+        with mock.patch.dict(os.environ, {'CARLOS_TOKEN_FILE': str(custom)}, clear=True):
+            self.assertIn(custom, worker.token_masks(home))
+            self.assertNotIn(home / '.config' / 'carlos' / 'agent-token', worker.token_files(home))
 
 
 if __name__ == '__main__':

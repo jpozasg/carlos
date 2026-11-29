@@ -141,10 +141,13 @@ def copy_code(dst, root=ROOT):
 
 
 def token_files(home=None):
-    """The worker's token files on disk: the systemd EnvironmentFile of docs/deployment.md, and the file it points to through a
-    symlink (S2). worker.py reads none itself (WORKER_TOKEN comes from the environment), so a sandboxed run must not read them."""
-    p = Path(home or Path.home()) / '.config' / 'carlos-worker.env'
-    return list(dict.fromkeys([p, Path(os.path.realpath(p))]))
+    """The token files on disk: the worker's systemd EnvironmentFile of docs/deployment.md, the agent token file of
+    capture_listing.load_token (issue #503; CARLOS_TOKEN_FILE overrides it), and the file a symlink of either points to (S2).
+    worker.py reads none itself (WORKER_TOKEN comes from the environment), so a sandboxed run must not read them."""
+    base = Path(home or Path.home())
+    paths = [base / '.config' / 'carlos-worker.env',
+             Path(os.environ.get('CARLOS_TOKEN_FILE') or base / '.config' / 'carlos' / 'agent-token')]
+    return list(dict.fromkeys(q for p in paths for q in (p, Path(os.path.realpath(p)))))
 
 
 def bus_dirs(uid=None):

@@ -98,16 +98,19 @@ def load_token():
 def read_token_file(path):
     """Reads the token once. Refused (SystemExit, never the token in the text): a symlink, a file another user owns, a file
     readable by group or others, a directory writable by others, an empty or non-UTF-8 file."""
-    try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)  # O_NOFOLLOW: no check-then-open race on a swapped symlink
+    try:  # O_NOFOLLOW: no check-then-open race on a swapped symlink; O_NONBLOCK: a FIFO cannot block the open
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError as e:
         if e.errno == errno.ELOOP:
             raise SystemExit(f'Token file {path} is a symlink; replace it with a regular file: mv it aside, write the token into a new file, chmod 600') from None
         if e.errno == errno.ENOENT:
             raise
         raise SystemExit(f'Token file {path} cannot be opened ({e.strerror})') from None
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode):  # fdopen would refuse a directory with a traceback; FIFOs and devices too
+        os.close(fd)
+        raise SystemExit(f'Token file {path} is not a regular file (a directory, FIFO or device); write the token into a regular file, chmod 600')
     with os.fdopen(fd, 'rb') as f:
-        st = os.fstat(f.fileno())
         if st.st_uid != os.getuid():
             raise SystemExit(f'Token file {path} is not owned by your user; recreate it as your own file: chmod 600 after writing it')
         if st.st_mode & 0o077:
@@ -121,6 +124,8 @@ def read_token_file(path):
         raise SystemExit(f'Token file {path} is not UTF-8 text; write only the token into it') from None
     if not token:
         raise SystemExit(f'Token file {path} is empty; write the token into it, chmod 600')
+    if re.search(r'[\s\x00-\x1f\x7f]', token):  # an inner newline or control byte: say so, never echo the text
+        raise SystemExit(f'Token file {path} holds more than one line or a control character; it must hold only the token, on one line')
     return token
 
 
