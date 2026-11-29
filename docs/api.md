@@ -26,6 +26,8 @@ Each request is checked in this order: the `Host` header (must be one of `CARLOS
 
 Account isolation: every connection is scoped to one account (`auth.scope`). Reads see the account's rows and the shared catalogue rows linked to its listings; a curator scope (admin or request token) sees the whole catalogue. Shared catalogue rows (`owner_id` NULL) are written by curators only. Insurance premiums and `USER DATA` figures stay private to their account.
 
+Where the helpers get an agent token (`agent_tools.py`, `capture_listing.py`, issue #503): the environment variable `AGENT_TOKEN` wins; otherwise the file `~/.config/carlos/agent-token` (`CARLOS_TOKEN_FILE` overrides the path). The file is read once and must be a regular file (not a symlink, directory or FIFO), owned by the running user, mode 600 (no group or other bits), in a directory not writable by others, holding one non-empty UTF-8 line with no whitespace or control characters. Any other case is refused with an error that names the fix and never the token. `.env` is never read by the helpers. `CARLOS_TOKEN_FILE` and `HOME` are trusted environment: whoever controls them already runs code as the user. The headless research run's sandbox masks this file too (`worker.token_files`).
+
 Cross-site protection: JSON endpoints require `application/json`, which forces a CORS preflight, and the session cookie is SameSite=Strict.
 
 ## Errors
