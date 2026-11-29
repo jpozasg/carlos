@@ -930,6 +930,8 @@
  "ns_criteria": "not scored yet: no value for {l}",
  "ns_research": "not scored yet: {n} research items missing",
  "ns_title": "{n} cars not scored yet",
+ "research_open_tag": {"one": "{n} research item open", "other": "{n} research items open"},
+ "research_open_tip": "A score exists: every weighted criterion has a value. Research on this car is still open, so the score can still change.",
  "excluded_over_max": "over your maximum budget: not ranked",
  "anchor_note": "compared with {v}",
  "p_exclude_over_max": "Cars over the maximum budget",

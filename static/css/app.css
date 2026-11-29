@@ -230,7 +230,7 @@ tr.off td{filter:saturate(.2)}/* a deselected car is greyed, never faded: opacit
 .ov td,.ov th{vertical-align:middle}
 .ov .car{display:flex;align-items:center;gap:8px;min-width:180px;text-align:left}.ov .car small{display:block;color:var(--text-3);font-weight:400}
 .ov .tags .tag{white-space:nowrap}/* a wrapped tag makes its whole row tall on a phone: the table scrolls sideways instead */
-.ov .sc{display:flex;align-items:center;gap:6px;min-width:90px}.ov .sc .scorebar{flex:1}
+.ov .sc{display:flex;align-items:center;gap:6px;min-width:90px}.ov .sc .scorebar{flex:1}.ov td .tag{white-space:normal;margin-top:4px}
 .chipbtn{display:inline-flex;align-items:center;gap:6px;border:var(--border-w) solid var(--border);background:var(--surface);border-radius:var(--radius-s);padding:4px 10px;font-size:12px;cursor:pointer;color:var(--text-2)}
 .chipbtn[aria-pressed=true]{border-color:var(--border-strong);background:var(--surface-2);color:var(--text);font-weight:600}
 .chipbtn[aria-pressed=false] .sw{background:transparent!important;border:1.5px dashed var(--text-3)}

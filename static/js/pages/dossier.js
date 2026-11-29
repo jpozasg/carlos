@@ -2,7 +2,7 @@
 import { S, refreshTco, go } from '../app.js';
 import { get, send } from '../api.js';
 import { t, tv, comp } from '../i18n.js';
-import { $, esc, euro, num, PEND, eP, sumKnown, totalP, perMonth, pct, consumptionTxt, consumptionSpread, yrs, empty, facts, media, modelsHref, unitName, unitSub, sevTag, lvlTag, qTag, safeUrl, statusTags, gaps, intervalTxt, toast, CAR_SVG, scoreTxt, notScoredTxt, critColor, researchLevels, flagsCard, faultProb, busy, fmtDate, unit, glyph, certainEur, partsLaborP } from '../ui.js';
+import { $, esc, euro, num, PEND, eP, sumKnown, totalP, perMonth, pct, consumptionTxt, consumptionSpread, yrs, empty, facts, media, modelsHref, unitName, unitSub, sevTag, lvlTag, qTag, safeUrl, statusTags, gaps, intervalTxt, toast, CAR_SVG, scoreTxt, notScoredTxt, researchTag, critColor, researchLevels, flagsCard, faultProb, busy, fmtDate, unit, glyph, certainEur, partsLaborP } from '../ui.js';
 
 const ICON = { OK: ['ok', '✓'], PROBLEM: ['bad', '!'], PENDING: ['pend', '·'], 'N/A': ['na', '–'] };
 let PHOTOS = [], PHOTO_IDS = [], cur = 0, EDITING = false, VIEWING = false, root, D = null, SWEEP = true, TAB = 'overview';  // SWEEP: the score needle animates on open, not on quiet refreshes
@@ -162,7 +162,7 @@ function rankCard(d) {  // the reference car is scored too (issue #72), only not
     const k = x.criterion;
     return `<tr><td><b>${t('c_' + k)}</b><div class="small muted">${esc(t('cb_' + k))}</div></td><td class="n">${x.weight || '<span class="muted">0</span>'}</td><td class="n">${x.value == null ? PEND() : FMT[k](x.value)}${x.anchor ? `<div class="small muted">${t('anchor_note', { v: FMT[k](x.anchor) })}</div>` : ''}</td>
       <td class="sc-cell">${x.score == null ? `<span class="muted small">${t('why_' + (x.why_missing || 'no value for this car').replace(/ /g, '_'))}</span>` : `<div class="scorebar" title="${x.score}"><i data-style="width:${x.score}%"></i></div><span class="small">${x.score} · ${t('contribution')} ${unit(x.contribution, 'pct')}</span>`}</td></tr>`; }).join('');
-  const head = d.score == null ? `<span class="pending">${esc(notScoredTxt(d))}</span>` : `<b class="big fs22">${scoreTxt(d)}</b> <span class="muted small">${d.rank ? t('rank_n', { n: d.rank }) : t('ref_not_ranked')}</span>`;
+  const head = d.score == null ? `<span class="pending">${esc(notScoredTxt(d))}</span>` : `<b class="big fs22">${scoreTxt(d)}</b> <span class="muted small">${d.rank ? t('rank_n', { n: d.rank }) : t('ref_not_ranked')}</span>${researchTag(d)}`;
   return `<div class="card span2"><h3>${t('ranking')}</h3><div class="mb8">${head} ${R.manual ? `<span class="tag warn">${t('weights_manual')}</span>` : ''}</div><div class="tags">${statusTags(d).join('')}</div>
     <div class="tablewrap mt10"><table class="rank-tbl"><thead><tr><th scope="col">${t('criterion')}</th><th scope="col" class="n">${t('weight')}</th><th scope="col" class="n">${t('value')}</th><th scope="col">${t('score')}</th></tr></thead><tbody>${rows}</tbody></table></div>
     <details class="mt10"><summary class="small cur-p">${t('research_title')}: ${t('c_confidence')} ${d.metrics.confidence == null ? PEND() : unit(d.metrics.confidence, 'pct')}</summary><p class="small muted mt6 mx0 mb0">${t('research_lead')}</p>${researchLevels(d.research_levels)}</details>

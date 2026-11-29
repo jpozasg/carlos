@@ -1,7 +1,7 @@
 // Compare: overview table, cost composition, break-even, detail table, photo cards. State in S (app.js).
 import { S, refreshTco, go } from '../app.js';
 import { t, tv, comp } from '../i18n.js';
-import { $, esc, euro, num, PEND, eP, sumKnown, perMonth, consumptionTxt, consumptionSpread, yrs, store, thumb, unitName, carShort, carLabel, carLink, unitSub, statusTags, CAR_SVG, media, scoreTxt, notScoredTxt, safeUrl, unit, glyph, deltaTxt } from '../ui.js';
+import { $, esc, euro, num, PEND, eP, sumKnown, perMonth, consumptionTxt, consumptionSpread, yrs, store, thumb, unitName, carShort, carLabel, carLink, unitSub, statusTags, CAR_SVG, media, scoreTxt, notScoredTxt, researchTag, safeUrl, unit, glyph, deltaTxt } from '../ui.js';
 // cars a ranking filter (Settings) excludes (#169)
 export const filteredNote = () => { const n = S.units.filter(u => (u.excluded || '').startsWith('filter:')).length; return n ? `<p class="small muted">${t('filtered_n', { n })} <a href="#/settings">${t('filters_title')}</a></p>` : ''; };
 import { costStack, beChart, beTable, beHover, beColors } from '../charts.js';
@@ -70,7 +70,7 @@ function overview(all) {
     return `<tr class="${u.is_reference ? 'refrow' : ''}${on || u.is_reference ? '' : ' off'}">
       <td>${u.is_reference ? '' : `<input type="checkbox" ${on ? 'checked' : ''} data-toggle="${u.id}" aria-label="${esc(t('compare'))}: ${unitName(u)}${u.listing_id ? ' ' + esc(u.listing_id) : ''}">`}</td>
       <td class="n">${u.rank ? `<b>${u.rank}</b>` : dash}</td>
-      <td><a class="linkbtn car" href="#/listing/${u.id}" title="${t('open_dossier')}">${thumb(u, 'sm')}<span>${esc(u.make)} ${carShort(u)}<small>${u.is_reference ? t('your_car') : esc(u.location ?? u.platform ?? '')}</small></span></a></td>
+      <td><a class="linkbtn car" href="#/listing/${u.id}" title="${t('open_dossier')}">${thumb(u, 'sm')}<span>${esc(u.make)} ${carShort(u)}<small>${u.is_reference ? t('your_car') : esc(u.location ?? u.platform ?? '')}</small></span></a>${researchTag(u)}</td>
       <td><div class="sc">${u.score == null ? dash : `<div class="scorebar" aria-hidden="true"><i data-style="width:${u.score}%"></i></div><b>${scoreTxt(u)}</b>`}</div></td>
       <td class="n">${u.is_reference ? `<span class="muted">${t('owned')}</span>` : eP(u.price_eur)}</td>
       <td class="n">${u.mileage_km == null ? PEND() : num(u.mileage_km, 0)}</td>
@@ -90,7 +90,7 @@ function unitCard(u) {
       ${u.cover ? `<img src="${media(u.cover)}" alt="${unitName(u)}" loading="lazy">` : `<span class="nophoto"><span>${CAR_SVG}${t('no_photos')}</span></span>`}
       ${u.photo_count ? `<span class="count">${glyph('📷')} ${u.photo_count}</span>` : ''}${u.is_reference ? `<span class="tag ref reftag">${t('reference')}</span>` : ''}
       ${u.rank ? `<span class="rankbadge">${t('rank_n', { n: u.rank })} · ${scoreTxt(u)}</span>` : ''}</a>
-    ${tagsHtml(u)}
+    ${tagsHtml(u)}${researchTag(u)}
     <div class="unit-head"><div><div class="unit-name">${carLink(u, unitName(u))}</div><div class="unit-sub">${[esc(u.trim ?? ''), unitSub(u)].filter(Boolean).join(' · ')}</div></div></div>
     <div class="kv">${u.is_reference ? `<span>${t('owned')}</span>` : `<span>${t('asking_price')} <b>${eP(u.price_eur)}</b></span>`}<span>${t('km')} <b>${u.mileage_km == null ? PEND() : num(u.mileage_km, 0)}</b></span><span>${t('age')} <b>${u.metrics.age == null ? PEND() : yrs(u.metrics.age)}</b></span>${u.metrics.km_per_year != null ? `<span>${t('km_per_year')} <b>${num(u.metrics.km_per_year, 0)}</b></span>` : ''}</div>
     <div><div class="small muted">${u.tco_complete ? t('tco_complete') : t('subtotal_partial')}</div><div class="big">${eP(u.known_cost_subtotal)}</div>
@@ -127,7 +127,7 @@ function details(us) {
       [t('power'), u => unit(u.power_ps, 'ps')], [t('insurance_year'), u => eP(u.annual_insurance)], [t('tax_year'), u => eP(u.annual_tax)],
       [t('c_reliability'), u => u.metrics.reliability == null ? PEND() : `${num(u.metrics.reliability, 0)}${u.reliability_sources ? ` <span class="muted small">${t('rel_coverage', { n: u.reliability_sources.present, m: u.reliability_sources.of })}</span>` : ''}`], ...config_slots.map(k => [`· ${t('rel_slot_' + k)}`, u => relCell(u, k)]),
       [t('c_confidence'), u => unit(u.metrics.confidence, 'pct')],
-      [t('score'), u => u.score == null || u.excluded ? `<span class="pending" title="${esc(notScoredTxt(u))}">${esc(notScoredTxt(u))}</span>` : `<b>${scoreTxt(u)}</b>${u.rank ? ` <span class="muted">${t('rank_n', { n: u.rank })}</span>` : ''}`],
+      [t('score'), u => u.score == null || u.excluded ? `<span class="pending" title="${esc(notScoredTxt(u))}">${esc(notScoredTxt(u))}</span>` : `<b>${scoreTxt(u)}</b>${u.rank ? ` <span class="muted">${t('rank_n', { n: u.rank })}</span>` : ''}${researchTag(u)}`],
       [t('consumption'), u => u.consumption == null ? PEND() : `${consumptionTxt(u)}${consumptionSpread(u) ? `<br><span class="muted">${consumptionSpread(u)}</span>` : ''}`]]],
     [t('g_use'), ['fuel', 'insurance', 'tax', 'maintenance'].map(k => [esc(comp(k)), u => eP(u.components[k])])],
     [t('g_own'), ['repairs', 'tyres', 'purchase_sale'].map(k => [esc(comp(k)), u => eP(u.components[k])])],

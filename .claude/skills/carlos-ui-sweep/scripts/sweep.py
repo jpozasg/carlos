@@ -19,6 +19,9 @@ ROUTES = ['compare?view=ruler', 'compare?view=overview', 'compare?view=costs', '
           'compare?view=photos', 'ranking', 'ranking?quiz=1', 'listing/2', 'listing/3', 'listing/1', 'listing/2?tab=costs',
           'listing/2?tab=maintenance', 'listing/2?tab=reliability', 'listing/2?tab=viewing', 'listing/2?tab=log', 'models', 'models/1',
           'models/4', 'sources', 'settings', 'admin', 'start?step=1', 'start?step=3']
+# #501: the default fixture scores nothing (no weights); these weights score the cars that have cost, mileage and age,
+# and every fixture car keeps its open research items, so the 'N research items open' tag shows on a scored car
+SEED_SQL = ["UPDATE project_parameters SET ranking_weights='" + json.dumps({'cost_month': 0, 'mileage': 2, 'age': 2, 'budget': 0, 'reliability': 0, 'inspection': 0, 'power': 0, 'safety': 0, 'distance': 0}) + "' WHERE id=1"]
 # the account `empty` owns no listing or variant and is no admin: listing/N, models/N and admin would only show 404 / 401
 EMPTY_ROUTES = ['compare?view=ruler', 'compare?view=overview', 'ranking', 'models', 'sources', 'settings', 'start?step=1']
 # the ids of tests/fixture.py: listings 1 (own car) 2, 3; variants 1-4 (4 has NULL gaps)
@@ -91,7 +94,7 @@ def main():
                  'the sweep installs nothing. Alternative: follow the manual checklist in SKILL.md.')
     out = Path(a.out); (out / 'shots').mkdir(parents=True, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix='carlos-sweep-')  # throwaway data dir, deleted at the end (it is ours)
-    fx = make_data(tmp, a.sql or [])
+    fx = make_data(tmp, SEED_SQL + (a.sql or []))
     port = free_port(); base = f'http://127.0.0.1:{port}'
     log_file = open(out / 'server.log', 'w')
     srv = subprocess.Popen([sys.executable, 'app.py'], cwd=ROOT, env={**os.environ, 'CARLOS_DATA': tmp, 'CARLOS_PORT': str(port)},
