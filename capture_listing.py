@@ -7,7 +7,7 @@ URLs given in the capture; a refused download is reported and skipped, never ret
 Usage:  python capture_listing.py capture.json [--dry-run] [--api http://127.0.0.1:8000]
 Format: see CAPTURE_FORMAT below (also printed with --help).
 """
-import argparse, ipaddress, json, os, re, socket, sys, urllib.error, urllib.request
+import argparse, errno, ipaddress, json, os, re, socket, stat, sys, urllib.error, urllib.request
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 from carlos import config  # NEW_CAR_MAX_KM: a new car is refused before any write (#165)
@@ -84,11 +84,44 @@ class Api:
 
 
 def load_token():
-    """The agent token from the environment only: a .env file is never read here (a stray .env next to the code must not
-    leak a token into an agent's process)."""
+    """The agent token: the AGENT_TOKEN environment variable, else the token file (CARLOS_TOKEN_FILE overrides its path,
+    issue #503). A .env file is never read here (a stray .env next to the code must not leak a token into an agent's process)."""
     if os.environ.get('AGENT_TOKEN'):
         return os.environ['AGENT_TOKEN']
-    raise SystemExit('AGENT_TOKEN is not set in the environment; export it (the token is in Settings, or in .env for the owner)')
+    path = os.environ.get('CARLOS_TOKEN_FILE') or os.path.expanduser('~/.config/carlos/agent-token')
+    try:
+        return read_token_file(path)
+    except FileNotFoundError:
+        raise SystemExit('AGENT_TOKEN is not set in the environment and there is no token file; export AGENT_TOKEN (the token is in Settings, or in .env for the owner), or create the file ' + path + ' with mode 600') from None
+
+
+def read_token_file(path):
+    """Reads the token once. Refused (SystemExit, never the token in the text): a symlink, a file another user owns, a file
+    readable by group or others, a directory writable by others, an empty or non-UTF-8 file."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)  # O_NOFOLLOW: no check-then-open race on a swapped symlink
+    except OSError as e:
+        if e.errno == errno.ELOOP:
+            raise SystemExit(f'Token file {path} is a symlink; replace it with a regular file: mv it aside, write the token into a new file, chmod 600') from None
+        if e.errno == errno.ENOENT:
+            raise
+        raise SystemExit(f'Token file {path} cannot be opened ({e.strerror})') from None
+    with os.fdopen(fd, 'rb') as f:
+        st = os.fstat(f.fileno())
+        if st.st_uid != os.getuid():
+            raise SystemExit(f'Token file {path} is not owned by your user; recreate it as your own file: chmod 600 after writing it')
+        if st.st_mode & 0o077:
+            raise SystemExit(f'Token file {path} is readable by group or others (mode {stat.S_IMODE(st.st_mode):o}); fix: chmod 600 {path}')
+        if os.stat(os.path.dirname(os.path.abspath(path))).st_mode & 0o002:
+            raise SystemExit(f'The directory of token file {path} is writable by others; fix: chmod 700 on that directory')
+        raw = f.read()
+    try:
+        token = raw.decode('utf-8').strip()  # never echo the bytes: a UnicodeDecodeError message would show them
+    except UnicodeDecodeError:
+        raise SystemExit(f'Token file {path} is not UTF-8 text; write only the token into it') from None
+    if not token:
+        raise SystemExit(f'Token file {path} is empty; write the token into it, chmod 600')
+    return token
 
 
 def validate(cap):

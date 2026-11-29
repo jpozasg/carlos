@@ -8,6 +8,8 @@ Carlos is one Python process with SQLite; it listens on 127.0.0.1:8000 only. A r
 /srv/carlos/.env        AGENT_TOKEN of the first admin (generated on first start, mode 600, never committed)
 /srv/carlos-data/       data (private repository): cars.sqlite, media/, dossiers/, backups/
 ```
+
+On a machine where the agent helpers run (owner's desktop), the agent token can also sit in `~/.config/carlos/agent-token` (mode 600, a regular file, one line) instead of the environment; `CARLOS_TOKEN_FILE` names another path. The environment variable wins when both are set. The machine that runs the shared research worker must not hold that file: the worker's sandbox masks only the worker token file.
 Set `CARLOS_DATA=/srv/carlos-data` in the service environment, or keep the default `data/` folder next to the code (git-ignored).
 
 ## systemd

@@ -174,13 +174,88 @@ class LoadTokenTest(unittest.TestCase):
             return real_read(p, *a, **kw)
         with tempfile.TemporaryDirectory() as d:
             Path(d, '.env').write_text('AGENT_TOKEN=from-dotenv-file\n')
-            with mock.patch.dict(os.environ, {}, clear=True), mock.patch('builtins.open', spy_open), \
+            with mock.patch.dict(os.environ, {'CARLOS_TOKEN_FILE': str(Path(d, 'no-token'))}, clear=True), mock.patch('builtins.open', spy_open), \
                     mock.patch.object(Path, 'read_text', spy_read), mock.patch.object(Path, 'cwd', return_value=Path(d)):
                 with self.assertRaises(SystemExit) as cm:
                     capture_listing.load_token()
         self.assertFalse([p for p in touched if p.endswith('.env')], touched)
         self.assertIn('AGENT_TOKEN', str(cm.exception))
         self.assertNotIn('from-dotenv-file', str(cm.exception))
+
+
+class TokenFileTest(unittest.TestCase):
+    """The token file fallback (issue #503): used when AGENT_TOKEN is unset; refused when unsafe; never echoed."""
+    SECRET = 'tok-secret-123'
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()                       # mode 0700
+        self.path = os.path.join(self.tmp, 'agent-token')
+
+    def tearDown(self):
+        os.chmod(self.tmp, 0o700)
+        for name in os.listdir(self.tmp):
+            os.remove(os.path.join(self.tmp, name))
+        os.rmdir(self.tmp)
+
+    def write(self, data=b'', mode=0o600):
+        with open(self.path, 'wb') as f:
+            f.write(data)
+        os.chmod(self.path, mode)
+
+    def load(self, env=None):
+        base = {'CARLOS_TOKEN_FILE': self.path}
+        with mock.patch.dict(os.environ, {**base, **(env or {})}, clear=True):
+            return capture_listing.load_token()
+
+    def test_good_file_is_read_and_stripped(self):
+        self.write((self.SECRET + '\n').encode())
+        self.assertEqual(self.load(), self.SECRET)
+
+    def test_group_or_other_readable_file_is_refused(self):
+        self.write(self.SECRET.encode())
+        for mode in (0o644, 0o640, 0o604):
+            os.chmod(self.path, mode)
+            with self.assertRaises(SystemExit) as cm:
+                self.load()
+            self.assertIn('chmod 600', str(cm.exception))
+            self.assertNotIn(self.SECRET, str(cm.exception))
+
+    def test_symlink_is_refused(self):
+        self.write(self.SECRET.encode())
+        link = os.path.join(self.tmp, 'link')
+        os.symlink(self.path, link)
+        with self.assertRaises(SystemExit) as cm:
+            self.load({'CARLOS_TOKEN_FILE': link})
+        self.assertIn('symlink', str(cm.exception))
+        self.assertNotIn(self.SECRET, str(cm.exception))
+
+    def test_world_writable_directory_is_refused(self):
+        self.write(self.SECRET.encode())
+        os.chmod(self.tmp, 0o777)
+        with self.assertRaises(SystemExit) as cm:
+            self.load()
+        self.assertIn('writable by others', str(cm.exception))
+        self.assertNotIn(self.SECRET, str(cm.exception))
+
+    def test_missing_file_gives_the_no_token_error(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.load()
+        self.assertIn('AGENT_TOKEN', str(cm.exception))
+
+    def test_environment_token_wins_over_a_bad_file(self):
+        self.write(self.SECRET.encode(), mode=0o644)          # would be refused if it were read
+        self.assertEqual(self.load({'AGENT_TOKEN': 'from-env'}), 'from-env')
+
+    def test_empty_and_non_utf8_files_do_not_echo_their_bytes(self):
+        self.write(b'  \n', mode=0o600)
+        with self.assertRaises(SystemExit) as cm:
+            self.load()
+        self.assertIn('empty', str(cm.exception))
+        self.write(self.SECRET.encode() + b'\xff', mode=0o600)
+        with self.assertRaises(SystemExit) as cm:
+            self.load()
+        self.assertIn('UTF-8', str(cm.exception))
+        self.assertNotIn(self.SECRET, str(cm.exception))
 
 
 if __name__ == '__main__':
