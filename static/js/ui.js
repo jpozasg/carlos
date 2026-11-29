@@ -25,7 +25,7 @@ export const euro = n => n == null ? '—' : new Intl.NumberFormat(locale(), { s
 export const num = (n, d = 2) => n == null ? '—' : new Intl.NumberFormat(locale(), { maximumFractionDigits: d, useGrouping: 'always' }).format(n);
 // a score exists when every weighted criterion has a value (#499); open research never blocks it, researchTag shows it
 // tag beside a score: research items still open (research_open, #499); nothing when none
-export const researchTag = u => u.research_open?.length ? `<span class="tag warn" title="${esc(t('research_open_tip'))}">${t('research_open_tag', { n: u.research_open.length })}</span>` : '';
+export const researchTag = u => u.research_open?.length ? `<span class="tag warn" title="${esc(t('research_open_tip'))}">${t('research_open_tag', { n: u.research_open.length })}<span class="sr-only">. ${esc(t('research_open_tip'))}</span></span>` : '';
 export const scoreTxt = u => num(u.score, 0);
 export const notScoredTxt = u => u.excluded === 'over_max' ? t('excluded_over_max') : (u.excluded || '').startsWith('filter:') ? t('excluded_filter', { f: t('flt_' + u.excluded.slice(7)) }) : !u.not_scored ? t('not_ranked')
   : [u.not_scored.criteria.length ? t('ns_criteria', { l: u.not_scored.criteria.map(k => t('c_' + k)).join(', ') }) : '',

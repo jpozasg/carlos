@@ -70,8 +70,8 @@ function overview(all) {
     return `<tr class="${u.is_reference ? 'refrow' : ''}${on || u.is_reference ? '' : ' off'}">
       <td>${u.is_reference ? '' : `<input type="checkbox" ${on ? 'checked' : ''} data-toggle="${u.id}" aria-label="${esc(t('compare'))}: ${unitName(u)}${u.listing_id ? ' ' + esc(u.listing_id) : ''}">`}</td>
       <td class="n">${u.rank ? `<b>${u.rank}</b>` : dash}</td>
-      <td><a class="linkbtn car" href="#/listing/${u.id}" title="${t('open_dossier')}">${thumb(u, 'sm')}<span>${esc(u.make)} ${carShort(u)}<small>${u.is_reference ? t('your_car') : esc(u.location ?? u.platform ?? '')}</small></span></a></td>
-      <td><div class="sc">${u.score == null ? dash : `<div class="scorebar" aria-hidden="true"><i data-style="width:${u.score}%"></i></div><b>${scoreTxt(u)}</b>`}${researchTag(u)}</div></td>
+      <td><a class="linkbtn car" href="#/listing/${u.id}" title="${t('open_dossier')}">${thumb(u, 'sm')}<span>${esc(u.make)} ${carShort(u)}<small>${u.is_reference ? t('your_car') : esc(u.location ?? u.platform ?? '')}</small></span></a>${researchTag(u)}</td>
+      <td><div class="sc">${u.score == null ? dash : `<div class="scorebar" aria-hidden="true"><i data-style="width:${u.score}%"></i></div><b>${scoreTxt(u)}</b>`}</div></td>
       <td class="n">${u.is_reference ? `<span class="muted">${t('owned')}</span>` : eP(u.price_eur)}</td>
       <td class="n">${u.mileage_km == null ? PEND() : num(u.mileage_km, 0)}</td>
       <td class="n">${u.metrics.age == null ? PEND() : num(u.metrics.age, 1)}</td>
@@ -90,7 +90,7 @@ function unitCard(u) {
       ${u.cover ? `<img src="${media(u.cover)}" alt="${unitName(u)}" loading="lazy">` : `<span class="nophoto"><span>${CAR_SVG}${t('no_photos')}</span></span>`}
       ${u.photo_count ? `<span class="count">${glyph('📷')} ${u.photo_count}</span>` : ''}${u.is_reference ? `<span class="tag ref reftag">${t('reference')}</span>` : ''}
       ${u.rank ? `<span class="rankbadge">${t('rank_n', { n: u.rank })} · ${scoreTxt(u)}</span>` : ''}</a>
-    ${tagsHtml(u)}
+    ${tagsHtml(u)}${researchTag(u)}
     <div class="unit-head"><div><div class="unit-name">${carLink(u, unitName(u))}</div><div class="unit-sub">${[esc(u.trim ?? ''), unitSub(u)].filter(Boolean).join(' · ')}</div></div></div>
     <div class="kv">${u.is_reference ? `<span>${t('owned')}</span>` : `<span>${t('asking_price')} <b>${eP(u.price_eur)}</b></span>`}<span>${t('km')} <b>${u.mileage_km == null ? PEND() : num(u.mileage_km, 0)}</b></span><span>${t('age')} <b>${u.metrics.age == null ? PEND() : yrs(u.metrics.age)}</b></span>${u.metrics.km_per_year != null ? `<span>${t('km_per_year')} <b>${num(u.metrics.km_per_year, 0)}</b></span>` : ''}</div>
     <div><div class="small muted">${u.tco_complete ? t('tco_complete') : t('subtotal_partial')}</div><div class="big">${eP(u.known_cost_subtotal)}</div>

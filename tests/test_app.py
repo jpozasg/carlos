@@ -1883,6 +1883,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(d['ranking']['candidates'], 3)
         self.assertEqual([u['rank'] for u in d['listings'] if u['rank']], [])   # research incomplete: not scored yet (#169)
         self.assertTrue(all(u['research_open'] for u in d['listings'] if u['listing_status'] != 'WITHDRAWN'))  # open research is shown, not a gate (#499)
+        self.assertEqual(self.req('GET', '/api/listings/%d' % CAR_A)[1]['research_open'], next(u for u in d['listings'] if u['id'] == CAR_A)['research_open'])  # the dossier row carries it too (#501)
         self.assertEqual(us['B2']['excluded'], 'over_max')                               # over the maximum: not ranked
         self.assertEqual(self.req('POST', '/api/parameters', {'ranking_weights': {'cash_now': 9}})[0], 400)
         self.assertEqual(self.req('POST', '/api/parameters', {'ranking_weights': {'price': 1}})[0], 400)   # old criterion
